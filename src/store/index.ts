@@ -1,122 +1,74 @@
-import { writable, derived, readable } from 'svelte/store';
-import * as ort from 'onnxruntime-web';
+import { derived, readable, writable } from 'svelte/store';
 import tailwindConfig from '../../tailwind.config';
 import resolveConfig from 'tailwindcss/resolveConfig';
-import { ex0 } from '~/constants/examples';
-import { textPages } from '~/utils/textbookPages';
+import { abScenarios } from '~/constants/abScenarios';
+import { computeExperimentRun } from '~/utils/abTest';
 
 const { theme } = resolveConfig(tailwindConfig);
+const initialScenario = abScenarios[0];
 
-export const attentionHeadIdxTemp = writable(0);
-export const attentionHeadIdx = writable(0);
-export const blockIdxTemp = writable(0);
-export const blockIdx = writable(0);
-export const isOnBlockTransition = writable(false);
-
-export const isOnAnimation = writable(false);
-
-// Textbook state management
 export const textbookCurrentPage = writable<number>(0);
 export const textbookPreviousPage = writable<number>(-1);
-export const textbookCurrentPageId = writable<string>(textPages[0].id);
+export const textbookCurrentPageId = writable<string>('setup-metrics');
 export const textbookPreviousPageId = writable<string>('');
 export const isTextbookOpen = writable<boolean>(true);
 
-// is transformer running?
-export const isModelRunning = writable(false);
-export const isFetchingModel = writable(true);
 export const isLoaded = writable(false);
-
-export const inputTextExample = [
-	'Data visualization empowers users to',
-	'Artificial Intelligence is transforming the',
-	'As the spaceship was approaching the',
-	'On the deserted planet they discovered a',
-	'IEEE VIS conference highlights the'
-];
-
-const initialExIdx = 0;
-export const selectedExampleIdx = writable<number>(initialExIdx);
-
-export const modelSession = writable<ort.InferenceSession>();
-
-// transformer model output
-export const modelData = writable<ModelData>(ex0);
-export const predictedToken = writable<Probability>();
-export const tokens = writable<string[]>(ex0?.tokens);
-export const tokenIds = writable<number[]>(ex0?.tokenIds);
-
-export const modelMetaMap: Record<string, ModelMetaData> = {
-	gpt2: { layer_num: 12, attention_head_num: 12, dimension: 768, chunkTotal: 63 },
-	'gpt2-medium': { layer_num: 24, attention_head_num: 16, dimension: 1024 },
-	'gpt2-large': { layer_num: 36, attention_head_num: 20, dimension: 1280 }
-};
-
-// selected token vector
-export const highlightedToken = writable<HighlightedToken>({
-	index: null,
-	value: null,
-	fix: false
+export const userId = writable<string | null>(null);
+export const isMobile = readable(false, (set) => {
+	if (typeof window !== 'undefined') {
+		set(/android|iphone|ipad|ipod/i.test(navigator.userAgent.toLowerCase()));
+	}
+	return () => {};
 });
 
-export const highlightedHead = writable<HighlightedToken>({
-	index: null,
-	value: null,
-	fix: false
-});
+export const rootRem = 16;
+export const predictedColor = theme.colors.purple[600];
+export const vectorHeight = writable(24);
 
-// expanded block
 export const expandedBlock = writable<ExpandedBlock>({ id: null });
 export const isExpandOrCollapseRunning = writable(false);
 
-// user input text
-export const inputText = writable(inputTextExample[initialExIdx]);
-// export const tokens = derived(inputText, ($inputText) => $inputText.trim().split(' '));
+export const selectedScenarioId = writable<string>(initialScenario.id);
+export const alpha = writable<number>(initialScenario.alpha);
+export const mdePercent = writable<number>(initialScenario.mdePercent);
+export const sampleSize = writable<number>(initialScenario.defaultDailyTraffic);
+export const upliftPercent = writable<number>(initialScenario.defaultUpliftPercent);
+export const simulatorStage = writable<string>('setup-metrics');
+export const runNonce = writable<number>(0);
 
-// selected model and meta data
-const initialSelectedModel = 'gpt2';
-export const selectedModel = writable(initialSelectedModel);
-export const modelMeta = derived(selectedModel, ($selectedModel) => modelMetaMap[$selectedModel]);
-
-// Temperature setting
-export const initialTemperature = 0.8;
-export const temperature = writable(initialTemperature);
-
-// Sampling
-export const sampling = writable<Sampling>({ type: 'top-k', value: 5 });
-
-// Prediction visual
-export const highlightedIndex = writable(null);
-export const finalTokenIndex = writable(null);
-
-// Visual element style
-export const rootRem = 16;
-export const minVectorHeight = 12;
-export const maxVectorHeight = 30;
-export const maxVectorScale = 3.4;
-
-export const vectorHeight = writable(0);
-export const headContentHeight = writable(0);
-export const headGap = { x: 5, y: 8, scale: 0 };
-
-export const isBoundingBoxActive = writable(false);
-
-export const predictedColor = theme.colors.purple[600];
-
-// Interactivity
-export const hoveredPath = writable();
-export const hoveredMatrixCell = writable({ row: null, col: null });
-export const weightPopover = writable();
-export const tooltip = writable();
-
-export const isMobile = readable(false, (set) => {
-	if (typeof window !== 'undefined') {
-		// Only run in browser environment
-		const userAgent = navigator.userAgent.toLowerCase();
-		set(/android|iphone|ipad|ipod/i.test(userAgent));
-	}
-	return () => {}; // Cleanup function
+// Stores are the shared reactive state for the app. Toolbar controls write to these values,
+// and the visual modules read the derived experimentRun below.
+export const selectedScenario = derived(selectedScenarioId, ($selectedScenarioId) => {
+	return abScenarios.find((scenario) => scenario.id === $selectedScenarioId) ?? initialScenario;
 });
 
-// User identification
-export const userId = writable<string | null>(null);
+export const experimentRun = derived(
+	[selectedScenario, alpha, mdePercent, sampleSize, upliftPercent],
+	([$selectedScenario, $alpha, $mdePercent, $sampleSize, $upliftPercent]) => {
+		return computeExperimentRun({
+			scenario: {
+				...$selectedScenario,
+				alpha: $alpha,
+				mdePercent: $mdePercent
+			},
+			baselineRate: $selectedScenario.baselineRate,
+			upliftPercent: $upliftPercent,
+			dailyTraffic: $sampleSize,
+			runtimeDays: 1
+		});
+	}
+);
+
+export function applyScenario(scenarioId: string) {
+	const scenario = abScenarios.find((candidate) => candidate.id === scenarioId) ?? initialScenario;
+	selectedScenarioId.set(scenario.id);
+	alpha.set(scenario.alpha);
+	mdePercent.set(scenario.mdePercent);
+	sampleSize.set(scenario.defaultDailyTraffic);
+	upliftPercent.set(scenario.defaultUpliftPercent);
+}
+
+export function runSimulation() {
+	runNonce.update((value) => value + 1);
+}

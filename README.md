@@ -1,64 +1,75 @@
-# Transformer Explainer: Interactive Learning of Text-Generative Models
+# A/B Test Explainer
 
-Transformer Explainer is an interactive visualization tool designed to help anyone learn how Transformer-based models like GPT work. It runs a live GPT-2 model right in your browser, allowing you to experiment with your own text and observe in real time how internal components and operations of the Transformer work together to predict the next tokens. Try Transformer Explainer at http://poloclub.github.io/transformer-explainer and watch a demo video on YouTube https://youtu.be/TFUc41G2ikY.<br/><br/>
-[![MIT license](http://img.shields.io/badge/license-MIT-brightgreen.svg)](http://opensource.org/licenses/MIT)
-[![arxiv badge](https://img.shields.io/badge/arXiv-2408.04619-red)](https://arxiv.org/abs/2408.04619)
+This repository is a SvelteKit single-page explainer for A/B testing interview prep. It keeps the visual language of the original Transformer Explainer, but the active experience now teaches experiment design, metric choice, assignment, uncertainty, and launch decisions through two prepared scenarios:
 
-<a href="https://youtu.be/TFUc41G2ikY" target="_blank"><img width="100%" src='https://github.com/user-attachments/assets/0a4d8888-6555-4df5-bc71-77f1299115c3'></a>
+- New pricing model
+- Social media UI layout
 
-## Live Demo
-Try Transformer Explainer: http://poloclub.github.io/transformer-explainer
+The top bar is the main control surface. Choose a scenario, read the experiment question, run the test, and adjust alpha, MDE, and N. The canvas then updates four A/B testing modules: funnel and metric stack, assignment split, null vs alternative intuition, and confidence interval decision readout.
 
-## Research Paper
+## For Data Scientists
 
-[**Transformer Explainer: Interactive Learning of Text-Generative Models**](https://arxiv.org/abs/2408.04619).
-Aeree Cho, Grace C. Kim, Alexander Karpekov, Alec Helbling, Zijie J. Wang, Seongmin Lee, Benjamin Hoover, Duen Horng Chau.
-_Poster, IEEE VIS 2024._
+If you know A/B testing but are newer to SvelteKit, start with [docs/data-scientist-codebase-guide.md](docs/data-scientist-codebase-guide.md). It explains the codebase as an experiment pipeline, maps frontend concepts to data-science concepts, and points to the safest files to edit.
 
-## How to run locally
+The short version:
 
-#### Prerequisites
+- `src/constants/abScenarios.ts` is the scenario and metric source of truth.
+- `src/utils/abTest.ts` computes the deterministic simulated experiment result.
+- `src/store/index.ts` connects toolbar controls to the derived experiment run.
+- `src/components/AB*.svelte` renders the active visual modules.
+- `src/utils/textbookPages.ts` scripts the guided lesson and canvas highlights.
 
-- Node.js v20 or higher
-- NPM v10 or higher
+Legacy transformer components and model assets may still exist as visual reference material, but they are not part of the active A/B testing experience unless deliberately reintroduced.
 
-#### Steps
+## How To Run Locally
+
+Install dependencies:
 
 ```bash
-git clone https://github.com/poloclub/transformer-explainer.git
-cd transformer-explainer
 npm install
+```
+
+If local Node tooling is too old, use the bundled workspace runtime:
+
+```bash
+PATH=/Users/neifang/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$PATH npm install
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Then, on your web browser, access http://localhost:5173.
+Then open the local URL printed by Vite, usually http://localhost:5173.
+
+## Validation
+
+Run Svelte checks:
+
+```bash
+npm run check
+```
+
+Verify the production build:
+
+```bash
+npm run build
+```
+
+If Node compatibility errors appear, retry with the bundled runtime:
+
+```bash
+PATH=/Users/neifang/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$PATH npm run check
+PATH=/Users/neifang/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$PATH npm run build
+```
+
+For UI changes, also inspect the app in a browser. Check the scenario selector, alpha/MDE/N controls, metric role colors, textbook highlights, bell-curve labels, and confidence interval decision readout.
 
 ## Credits
 
-Transformer Explainer was created by <a href="https://aereeeee.github.io/" target="_blank">Aeree Cho</a>, <a href="https://www.linkedin.com/in/chaeyeonggracekim/" target="_blank">Grace C. Kim</a>, <a href="https://alexkarpekov.com/" target="_blank">Alexander Karpekov</a>, <a href="https://alechelbling.com/" target="_blank">Alec Helbling</a>, <a href="https://zijie.wang/" target="_blank">Jay Wang</a>, <a href="https://seongmin.xyz/" target="_blank">Seongmin Lee</a>, <a href="https://bhoov.com/" target="_blank">Benjamin Hoover</a>, and <a href="https://poloclub.github.io/polochau/" target="_blank">Polo Chau</a> at the Georgia Institute of Technology.
-
-## Citation
-
-```bibTeX
-@article{cho2024transformer,
-  title = {Transformer Explainer: Interactive Learning of Text-Generative Models},
-  shorttitle = {Transformer Explainer},
-  author = {Cho, Aeree and Kim, Grace C. and Karpekov, Alexander and Helbling, Alec and Wang, Zijie J. and Lee, Seongmin and Hoover, Benjamin and Chau, Duen Horng},
-  journal={IEEE VIS Poster},
-  year={2024}
-}
-```
+This project was adapted from the original [Transformer Explainer](https://github.com/poloclub/transformer-explainer), created by Aeree Cho, Grace C. Kim, Alexander Karpekov, Alec Helbling, Zijie J. Wang, Seongmin Lee, Benjamin Hoover, and Duen Horng Chau at Georgia Tech.
 
 ## License
 
-The software is available under the [MIT License](https://github.com/poloclub/transformer-explainer/blob/main/LICENSE).
-
-## Contact
-
-If you have any questions, feel free to [open an issue](https://github.com/poloclub/transformer-explainer/issues/new/choose) or contact [Aeree Cho](https://aereeeee.github.io/) or any of the contributors listed above.
-
-## More AI explainers to check out
-
-- [**Diffusion Explainer**](https://poloclub.github.io/diffusion-explainer) for learning how Stable Diffusion transforms text prompt into image
-- [**CNN Explainer**](https://poloclub.github.io/cnn-explainer)
-- [**GAN Lab**](https://poloclub.github.io/ganlab) for playing with Generative Adversarial Networks in browser
+The software is available under the MIT License.
